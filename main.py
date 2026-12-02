@@ -12,7 +12,8 @@ import sys
 
 ENTRY = "In 200 feet, turn left. Or don't. I stopped believing in you three exits ago."
 
-OUTPUT_PATH = "/output/entry.txt"
+OUTPUT_DIR = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+OUTPUT_PATH = os.path.join(OUTPUT_DIR, "entry.txt")
 
 
 def main() -> int:
@@ -33,11 +34,16 @@ def main() -> int:
     with open(OUTPUT_PATH, "w", encoding="utf-8", newline="") as f:
         f.write(text)
 
-    # Round-trip check: what was written is exactly the entry.
+    # Round-trip check: what was written is exactly the entry, and the
+    # gate holds on the text read back, not just on the constant.
     with open(OUTPUT_PATH, "rb") as f:
         raw = f.read()
     if raw != encoded:
         print("gate fail: round-trip mismatch", file=sys.stderr)
+        return 1
+    decoded = raw.decode("utf-8")
+    if not 1 <= len(decoded) <= 200 or not decoded.strip():
+        print("gate fail: round-tripped text fails the gate", file=sys.stderr)
         return 1
 
     print(f"wrote {OUTPUT_PATH}: {len(text)} chars, {len(encoded)} bytes")
